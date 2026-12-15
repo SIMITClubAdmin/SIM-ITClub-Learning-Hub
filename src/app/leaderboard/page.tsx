@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { BigLock } from "@/components/auth/BigLock";
 import { LeaderboardPlanet, type LeaderboardEntry } from "@/components/leaderboard/LeaderboardPlanet";
@@ -31,24 +32,41 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  // Only registered members can see the leaderboard; guests and visitors get the lock.
-  if (!user) {
+  const membership = user ? await supabase.schema("public").rpc("is_active_club_member") : null;
+  if (membership?.error) console.error("Could not verify leaderboard membership:", membership.error.message);
+  if (membership?.data !== true) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 items-center px-4 py-12">
         <section className="w-full border border-violet bg-bg/90 p-6 shadow-[0_0_60px_10px_rgb(109_74_255_/_0.25)] sm:p-8">
           <BigLock />
           <p className="mt-4 font-mono text-xs tracking-wider text-accent uppercase">Members only</p>
           <p className="mt-1 mb-6 text-dim">
-            Log in to see the leaderboard. Guests can still read the lessons and try every challenge.
+            {membership?.error
+              ? "We couldn’t verify your club membership. Please try again."
+              : "An active SIM IT Club account is required to see the leaderboard. Lessons and challenges are open to everyone."}
           </p>
-          <AuthForm mode="login" next="/leaderboard" />
+          {user ? (
+            <Link href="/" className="font-semibold text-accent underline underline-offset-4">
+              Return to the Learning Hub
+            </Link>
+          ) : (
+            <AuthForm mode="login" next="/leaderboard" />
+          )}
         </section>
       </main>
     );
   }
 
-  const { data } =
-    demo !== undefined ? { data: null } : await supabase.rpc("get_leaderboard");
+  const { data, error } =
+    demo !== undefined ? { data: null, error: null } : await supabase.rpc("get_leaderboard");
+  if (error) {
+    if (error.code !== "42501") console.error("Could not load the leaderboard:", error.message);
+    return (
+      <main className="mx-auto max-w-md px-4 py-12">
+        <p>The leaderboard is unavailable. Please try again.</p>
+      </main>
+    );
+  }
   let entries: LeaderboardEntry[] = DEMO;
   if (demo === undefined) {
     // The testing group (group 8) is left out.

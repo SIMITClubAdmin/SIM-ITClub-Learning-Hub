@@ -40,10 +40,13 @@ export default async function AccountPage() {
   const learner = await loadLearner(supabase);
   const accountType = learner?.account_type ?? "learner";
   const isExco = accountType === "exco";
+  // Only subcomms outside the testing group have a leaderboard position.
+  const testing = isTestGroup(learner?.group_number);
+  const onLeaderboard = accountType === "subcomm" && !testing;
   const [{ data: profile }, { data: attempts }, board, activitySteps, mentorGroups] = await Promise.all([
     supabase.from("learners").select("created_at").eq("user_id", user.id).maybeSingle(),
     supabase.from("quiz_attempts").select("quiz_slug:topic_slug, score, total, finished_at").eq("user_id", user.id),
-    supabase.rpc("get_leaderboard"),
+    onLeaderboard ? supabase.rpc("get_leaderboard") : Promise.resolve({ data: null, error: null }),
     supabase.from("activity_steps").select("activity, step").eq("user_id", user.id),
     // EXCO: the groups they mentor (get_mentor_groups refuses everyone else).
     isExco ? supabase.rpc("get_mentor_groups") : Promise.resolve({ data: [] }),
@@ -54,9 +57,6 @@ export default async function AccountPage() {
   const finished = (attempts ?? []).filter((a) => a.finished_at);
   const best = bestScores(finished);
   const points = Object.values(best).reduce<number>((sum, n) => sum + (n ?? 0), 0);
-  // Only subcomms are ranked; learners, EXCO and the testing group are kept off the leaderboard.
-  const testing = isTestGroup(learner?.group_number);
-  const onLeaderboard = accountType === "subcomm" && !testing;
   const position = board.error ? null : boardPosition(rankedRows(board.data as BoardRow[] | null), learner?.display_name, points);
 
   const joined = profile ? new Date(profile.created_at).toLocaleDateString("en-SG", { dateStyle: "long" }) : "";
