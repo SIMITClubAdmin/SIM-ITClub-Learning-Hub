@@ -41,7 +41,7 @@ export function SiteHeader() {
               {isActive(href) && <span className="absolute -bottom-1 left-1/2 size-1.5 -translate-x-1/2 bg-(--accent-primary)" />}
             </Link>
           ))}
-        <a href="https://simitclub.simitclub.com" className="px-0.5 py-1.5">
+        <a href="https://simitclub.com" className="px-0.5 py-1.5">
           Club Website
         </a>
         <UserMenu />
