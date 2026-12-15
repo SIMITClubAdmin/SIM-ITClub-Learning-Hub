@@ -42,7 +42,7 @@ export function SiteHeader() {
             </Link>
           ))}
         <a href="https://simitclub.simitclub.com" className="px-0.5 py-1.5">
-          SIM IT Club
+          Club Website
         </a>
         <UserMenu />
         <SfxToggle />
