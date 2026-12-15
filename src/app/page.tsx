@@ -18,12 +18,6 @@ export default function Home() {
           Try exercises
         </CtaButton>
       </div>
-      <a
-        href="https://simitclub.simitclub.com"
-        className="text-sm text-ink underline underline-offset-4 hover:text-(--accent-text)"
-      >
-        Back to the SIM IT Club website
-      </a>
     </main>
   );
 }
